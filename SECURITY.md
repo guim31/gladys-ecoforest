@@ -30,6 +30,18 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration holds: the address of the stove, its serial number and
+the password of its Wi-Fi module, stored by Gladys in the integration
+configuration (the password as a secret field). Nothing is written to `/data`.
+The password only leaves the container as the HTTP Basic authentication of the
+requests to the stove, on the local network, and never appears in the logs or
+in the messages.
+
+Network: the container only talks to Gladys and to the address of the stove.
+The module serves a self-signed certificate, accepted without verification as
+the Ecoforest app does: someone able to intercept the local network could read
+the password. Use it on a network you trust.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+the stove and its Wi-Fi module, and the Ecoforest cloud and app.
