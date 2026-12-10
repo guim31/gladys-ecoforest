@@ -16,8 +16,8 @@ its only runtime dependency. It started from the official JavaScript template.
 ```bash
 npm install
 npm test                                  # node --test, the built-in runner
-node --test test/devices.test.js          # one file
-node --test --test-name-pattern "plug"    # tests whose name matches
+node --test test/hub.test.js              # one file
+node --test --test-name-pattern "alarm"   # tests whose name matches
 npm run lint                              # ESLint
 npm run format:check                      # Prettier, as the CI runs it
 npm run format                            # Prettier, fix in place
@@ -31,16 +31,21 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+index.js                          SDK wiring only (handlers in src/app.js)
+src/app.js                        registers every handler on the SDK (or its fake Gladys)
+src/hub.js                        the stove: refresh timer, states, scene events, commands
+src/devices.js                    the Gladys device, its features (keys forever) and states
+src/ecoforest/client.js           HTTPS client of recepcion_datos_4.cgi, answer parser, address
+src/ecoforest/model.js            operation codes, states, modes, alarms, reading
+src/widgets.js                    dashboard widget "ecoforest"
+src/scenes.js                     scene action "stove_command"
+src/i18n.js                       every text, en/fr/de/es; ActionFailure
+src/issues.js                     repeated failures logged once
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+gladys-assistant-integration.json manifest
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys
+test/                             node --test, SDK fake Gladys + fake module (test/helpers)
+test/fixtures/ecoforest/          raw answers recorded by pyecoforest (serial anonymized)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -58,7 +63,7 @@ test/                             node --test, against the SDK's fake Gladys (in
   one, `0`/`0` for a feature without a range (text, image...). A missing one
   can pass the publication on a core that does not check it, then fail when
   the user clicks "Add" (HTTP 422 `t_device_feature.min cannot be null`). The
-  SDK's fake Gladys refuses it on publication, and `test/devices.test.js`
+  SDK's fake Gladys refuses it on publication, and `test/gladys-rules.test.js`
   checks them.
 - **The container rootfs is read-only.** Write only under `/data`, the one
   writable volume. Never log tokens, passwords or API keys.
@@ -259,3 +264,30 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Ecoforest (propre à cette intégration)
+
+- **Protocole** (pyecoforest, MIT) : `POST https://<hôte>:8000/recepcion_datos_4.cgi`, Basic auth
+  (numéro de série / 8 premiers caractères du mot de passe Wi-Fi), corps de formulaire
+  `idOperacion=<code>`. Lectures 1002 (statut), 1020 (stats : `Me` modèle, `Vs` firmware, `Ns`
+  série, `Th` fumées, `Tp` carte, `Tn` sonde NTC, `Da` dépression, `Nh` heures, `Ne` allumages) et
+  1079 (`get_alarmas` : `N` ou un code `Axxx`). Commandes 1013 `on_off`, 1004 `potencia`, 1019
+  `temperatura` (envoyée avec une décimale, comme le float de pyecoforest).
+- **Réponses** : lignes `clé=valeur`, la dernière ligne est jetée (souvent sans saut de ligne) et
+  les espaces des clés retirés (le firmware en met devant). `---.-` = pas de valeur. Une commande
+  refusée répond `error_set_…=<non nul>`.
+- **TLS** : certificat auto-signé et pile TLS embarquée ancienne : `rejectUnauthorized: false`,
+  `minVersion: 'TLSv1'`, `ciphers: 'DEFAULT:@SECLEVEL=0'`. Port 8000 par défaut (dépôt
+  Ecoforest-Api) ; un port explicite, même `:443`, est gardé (l'objet `URL` efface le port par défaut :
+  le détecter dans le texte saisi).
+- Le serveur du module (thttpd) est mono-tâche : lectures en série, une commande attend la fin de
+  la lecture en cours.
+- Codes d'état et de mode inconnus : `unknown`, jamais d'exception (pyecoforest en lève).
+- **Choix de catégories** : marche/arrêt en `switch/binary` (pas `light`, qu'un « allume les
+  lumières » toucherait), niveau 1-9 en `switch/dimmer`, consigne en `thermostat/target-temperature`.
+  Commandes gardées par `allow_control` (désactivé par défaut), conformément à la note
+  « Chauffe ».
+- Déclencheurs : `alarm_raised` (filtre `alarm` : sorte d'alarme) et `state_changed` (filtre
+  `state`), jamais au démarrage ni au retour d'une coupure. Widget : 7 composants.
+- Tests : faux module HTTP(S) (`test/helpers/fakeEcoforest.js`) ; le certificat HTTPS est généré
+  par `openssl` pendant le test (aucune clé privée dans le dépôt), le test est sauté sans openssl.

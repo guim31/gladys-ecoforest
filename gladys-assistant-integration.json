@@ -1,177 +1,635 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Ecoforest",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Ecoforest pellet stoves, locally: on/off, power or temperature setpoint, temperatures, alarms.",
+    "fr": "Poêles à granulés Ecoforest en local : marche/arrêt, consigne, températures, alarmes.",
+    "de": "Ecoforest Pelletöfen lokal: Ein/Aus, Leistung oder Solltemperatur, Temperaturen, Alarme.",
+    "es": "Estufas de pellets Ecoforest en local: encendido, consigna, temperaturas y alarmas."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "docker_image": "ghcr.io/guim31/gladys-ecoforest:1.0.0",
+  "gladys_version": ">=5.2.0",
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-ecoforest/main/cover.png",
+  "categories": ["climate"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Before you start",
+        "fr": "Avant de commencer",
+        "de": "Bevor du anfängst",
+        "es": "Antes de empezar"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Gladys talks to the Wi-Fi module of the Ecoforest stove on your local network, as the Ecoforest Home app does, without the cloud. Give the stove a fixed IP address in your router. The username is the serial number of the stove, the password the first 8 characters of the Wi-Fi password, both on the label of the module.",
+        "fr": "Gladys dialogue avec le module Wi-Fi du poêle Ecoforest sur votre réseau local, comme l'appli Ecoforest Home, sans le cloud. Donnez au poêle une adresse IP fixe dans votre box. L'identifiant est le numéro de série du poêle, le mot de passe les 8 premiers caractères du mot de passe Wi-Fi, tous deux sur l'étiquette du module.",
+        "de": "Gladys spricht mit dem WLAN-Modul des Ecoforest-Ofens in deinem lokalen Netzwerk, wie die App Ecoforest Home, ohne Cloud. Gib dem Ofen in deinem Router eine feste IP-Adresse. Der Benutzername ist die Seriennummer des Ofens, das Passwort die ersten 8 Zeichen des WLAN-Passworts, beides auf dem Etikett des Moduls.",
+        "es": "Gladys se comunica con el módulo Wi-Fi de la estufa Ecoforest en su red local, como la app Ecoforest Home, sin la nube. Asigne a la estufa una dirección IP fija en su router. El usuario es el número de serie de la estufa y la contraseña los 8 primeros caracteres de la contraseña Wi-Fi, ambos en la etiqueta del módulo."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://ecoforest.com",
+          "label": {
+            "en": "Ecoforest website",
+            "fr": "Site d'Ecoforest",
+            "de": "Ecoforest-Website",
+            "es": "Sitio web de Ecoforest"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "host",
+      "type": "string",
+      "label": {
+        "en": "Stove address",
+        "fr": "Adresse du poêle",
+        "de": "Adresse des Ofens",
+        "es": "Dirección de la estufa"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
+      "description": {
+        "en": "IP address of the Wi-Fi module. HTTPS and port 8000 unless you say otherwise.",
+        "fr": "Adresse IP du module Wi-Fi. HTTPS et port 8000 sauf indication contraire.",
+        "de": "IP-Adresse des WLAN-Moduls. HTTPS und Port 8000, sofern nicht anders angegeben.",
+        "es": "Dirección IP del módulo Wi-Fi. HTTPS y puerto 8000 salvo que indique otra cosa."
+      },
+      "placeholder": {
+        "en": "e.g. 192.0.2.10",
+        "fr": "ex. 192.0.2.10",
+        "de": "z. B. 192.0.2.10",
+        "es": "p. ej. 192.0.2.10"
+      },
       "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "default": ""
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "username",
+      "type": "string",
+      "label": {
+        "en": "Username (serial number)",
+        "fr": "Identifiant (numéro de série)",
+        "de": "Benutzername (Seriennummer)",
+        "es": "Usuario (número de serie)"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
+      "description": {
+        "en": "The serial number on the label of the stove.",
+        "fr": "Le numéro de série inscrit sur l'étiquette du poêle.",
+        "de": "Die Seriennummer auf dem Etikett des Ofens.",
+        "es": "El número de serie de la etiqueta de la estufa."
+      },
       "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "default": ""
     },
     {
-      "key": "unit",
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
+      },
+      "description": {
+        "en": "The first 8 characters of the Wi-Fi password on the label.",
+        "fr": "Les 8 premiers caractères du mot de passe Wi-Fi de l'étiquette.",
+        "de": "Die ersten 8 Zeichen des WLAN-Passworts auf dem Etikett.",
+        "es": "Los 8 primeros caracteres de la contraseña Wi-Fi de la etiqueta."
+      },
+      "required": true
+    },
+    {
+      "key": "poll_interval",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Refresh interval",
+        "fr": "Intervalle de rafraîchissement",
+        "de": "Aktualisierungsintervall",
+        "es": "Intervalo de actualización"
+      },
+      "description": {
+        "en": "How often the stove is read (three requests each time).",
+        "fr": "Fréquence de lecture du poêle (trois requêtes à chaque fois).",
+        "de": "Wie oft der Ofen gelesen wird (jedes Mal drei Anfragen).",
+        "es": "Frecuencia de lectura de la estufa (tres peticiones cada vez)."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "30",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "10",
+          "label": {
+            "en": "10 seconds",
+            "fr": "10 secondes",
+            "de": "10 Sekunden",
+            "es": "10 segundos"
+          }
+        },
+        {
+          "value": "15",
+          "label": {
+            "en": "15 seconds",
+            "fr": "15 secondes",
+            "de": "15 Sekunden",
+            "es": "15 segundos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 seconds",
+            "fr": "30 secondes",
+            "de": "30 Sekunden",
+            "es": "30 segundos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "1 minute",
+            "fr": "1 minute",
+            "de": "1 Minute",
+            "es": "1 minuto"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "allow_control",
+      "type": "boolean",
+      "label": {
+        "en": "Allow commands",
+        "fr": "Autoriser les commandes",
+        "de": "Befehle erlauben",
+        "es": "Permitir órdenes"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Turn on and off, power level and target temperature from Gladys. Off by default: a command (or a scene) lights a pellet stove nobody may be watching.",
+        "fr": "Allumer et éteindre, niveau de puissance et température de consigne depuis Gladys. Désactivé par défaut : une commande (ou une scène) allume un poêle à granulés que personne ne surveille peut-être.",
+        "de": "Ein- und Ausschalten, Leistungsstufe und Solltemperatur aus Gladys. Standardmäßig aus: Ein Befehl (oder eine Szene) zündet einen Pelletofen, den vielleicht niemand beaufsichtigt.",
+        "es": "Encender y apagar, nivel de potencia y temperatura de consigna desde Gladys. Desactivado por defecto: una orden (o una escena) enciende una estufa de pellets que quizá nadie vigila."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": false
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the feature names",
+        "fr": "Langue des noms de fonctionnalités",
+        "de": "Sprache der Funktionsnamen",
+        "es": "Idioma de los nombres de las funciones"
+      },
+      "description": {
+        "en": "Names given to the features of a new stove, and language of the texts it shows.",
+        "fr": "Noms donnés aux fonctionnalités d'un nouveau poêle, et langue des textes qu'il affiche.",
+        "de": "Namen der Funktionen eines neuen Ofens und Sprache der angezeigten Texte.",
+        "es": "Nombres de las funciones de una estufa nueva e idioma de los textos que muestra."
+      },
+      "required": false,
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "alarm_raised",
+      "label": {
+        "en": "Ecoforest: alarm",
+        "fr": "Ecoforest : alarme",
+        "de": "Ecoforest: Alarm",
+        "es": "Ecoforest: alarma"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The stove raised an alarm: out of pellets, air depression, overheating...",
+        "fr": "Le poêle a déclenché une alarme : plus de granulés, dépression d'air, surchauffe…",
+        "de": "Der Ofen hat einen Alarm ausgelöst: keine Pellets, Luftunterdruck, Überhitzung…",
+        "es": "La estufa ha activado una alarma: sin pellets, depresión de aire, sobrecalentamiento…"
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Stove",
+            "fr": "Poêle",
+            "de": "Ofen",
+            "es": "Estufa"
+          }
         },
         {
-          "key": "target",
+          "key": "alarm",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Alarms",
+            "fr": "Alarmes",
+            "de": "Alarme",
+            "es": "Alarmas"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "air_depression",
+              "label": {
+                "en": "Air depression",
+                "fr": "Dépression d'air",
+                "de": "Luftunterdruck",
+                "es": "Depresión de aire"
+              }
+            },
+            {
+              "value": "pellets",
+              "label": {
+                "en": "Out of pellets",
+                "fr": "Plus de granulés",
+                "de": "Keine Pellets",
+                "es": "Sin pellets"
+              }
+            },
+            {
+              "value": "cpu_overheating",
+              "label": {
+                "en": "Board overheating",
+                "fr": "Surchauffe de la carte",
+                "de": "Platine überhitzt",
+                "es": "Placa sobrecalentada"
+              }
+            },
+            {
+              "value": "unknown",
+              "label": {
+                "en": "Other alarm",
+                "fr": "Autre alarme",
+                "de": "Anderer Alarm",
+                "es": "Otra alarma"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "stove",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Stove name",
+            "fr": "Nom du poêle",
+            "de": "Name des Ofens",
+            "es": "Nombre de la estufa"
+          }
+        },
+        {
+          "key": "alarm_label",
+          "type": "string",
+          "label": {
+            "en": "Alarm",
+            "fr": "Alarme",
+            "de": "Alarm",
+            "es": "Alarma"
+          }
+        },
+        {
+          "key": "alarm_code",
+          "type": "string",
+          "label": {
+            "en": "Alarm code",
+            "fr": "Code d'alarme",
+            "de": "Alarmcode",
+            "es": "Código de alarma"
+          }
+        }
+      ]
+    },
+    {
+      "key": "state_changed",
+      "label": {
+        "en": "Ecoforest: state changed",
+        "fr": "Ecoforest : changement d'état",
+        "de": "Ecoforest: Zustand geändert",
+        "es": "Ecoforest: cambio de estado"
+      },
+      "description": {
+        "en": "The stove moved to another state: heating, off, standby... A filter keeps the states you want.",
+        "fr": "Le poêle est passé dans un autre état : en chauffe, éteint, veille… Un filtre garde les états voulus.",
+        "de": "Der Ofen ist in einen anderen Zustand gewechselt: heizt, aus, Standby… Ein Filter behält die gewünschten.",
+        "es": "La estufa ha pasado a otro estado: calentando, apagada, en espera… Un filtro conserva los estados deseados."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Stove",
+            "fr": "Poêle",
+            "de": "Ofen",
+            "es": "Estufa"
+          }
+        },
+        {
+          "key": "state",
+          "type": "multi_select",
+          "label": {
+            "en": "New state",
+            "fr": "Nouvel état",
+            "de": "Neuer Zustand",
+            "es": "Nuevo estado"
+          },
+          "options": [
+            {
+              "value": "off",
+              "label": {
+                "en": "Off",
+                "fr": "Éteint",
+                "de": "Aus",
+                "es": "Apagada"
+              }
+            },
+            {
+              "value": "starting",
+              "label": {
+                "en": "Starting",
+                "fr": "Allumage",
+                "de": "Zündung",
+                "es": "Encendido"
+              }
+            },
+            {
+              "value": "pre_heating",
+              "label": {
+                "en": "Pre-heating",
+                "fr": "Préchauffage",
+                "de": "Vorheizen",
+                "es": "Precalentamiento"
+              }
+            },
+            {
+              "value": "on",
+              "label": {
+                "en": "Heating",
+                "fr": "En chauffe",
+                "de": "Heizt",
+                "es": "Calentando"
+              }
+            },
+            {
+              "value": "shutting_down",
+              "label": {
+                "en": "Shutting down",
+                "fr": "Extinction",
+                "de": "Abschalten",
+                "es": "Apagándose"
+              }
+            },
+            {
+              "value": "stand_by",
+              "label": {
+                "en": "Standby",
+                "fr": "Veille",
+                "de": "Standby",
+                "es": "En espera"
+              }
+            },
+            {
+              "value": "alarm",
+              "label": {
+                "en": "Alarm",
+                "fr": "Alarme",
+                "de": "Alarm",
+                "es": "Alarma"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "stove",
+          "type": "string",
+          "label": {
+            "en": "Stove name",
+            "fr": "Nom du poêle",
+            "de": "Name des Ofens",
+            "es": "Nombre de la estufa"
+          }
+        },
+        {
+          "key": "state_label",
+          "type": "string",
+          "label": {
+            "en": "New state",
+            "fr": "Nouvel état",
+            "de": "Neuer Zustand",
+            "es": "Nuevo estado"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "stove_command",
+      "label": {
+        "en": "Ecoforest stove command",
+        "fr": "Commande du poêle Ecoforest",
+        "de": "Ecoforest-Ofenbefehl",
+        "es": "Orden de la estufa Ecoforest"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Turn the stove on or off, optionally setting the power level first. Needs \"Allow commands\".",
+        "fr": "Allume ou éteint le poêle, en réglant d'abord le niveau de puissance si besoin. Demande « Autoriser les commandes ».",
+        "de": "Schaltet den Ofen ein oder aus, auf Wunsch zuerst mit Leistungsstufe. Braucht „Befehle erlauben“.",
+        "es": "Enciende o apaga la estufa, ajustando antes el nivel de potencia si lo desea. Requiere «Permitir órdenes»."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
+          "key": "stove",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Stove",
+            "fr": "Poêle",
+            "de": "Ofen",
+            "es": "Estufa"
+          },
           "required": true
-        }
-      ],
-      "outputs": [
+        },
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "command",
+          "type": "select",
+          "label": {
+            "en": "Command",
+            "fr": "Commande",
+            "de": "Befehl",
+            "es": "Orden"
+          },
+          "required": true,
+          "options": [
+            {
+              "value": "turn_on",
+              "label": {
+                "en": "Turn on",
+                "fr": "Allumer",
+                "de": "Einschalten",
+                "es": "Encender"
+              }
+            },
+            {
+              "value": "turn_off",
+              "label": {
+                "en": "Turn off",
+                "fr": "Éteindre",
+                "de": "Ausschalten",
+                "es": "Apagar"
+              }
+            }
+          ]
+        },
+        {
+          "key": "power_level",
+          "type": "number",
+          "label": {
+            "en": "Power level (1 to 9, optional)",
+            "fr": "Niveau de puissance (1 à 9, facultatif)",
+            "de": "Leistungsstufe (1 bis 9, optional)",
+            "es": "Nivel de potencia (1 a 9, opcional)"
+          },
+          "min": 1,
+          "max": 9
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "ecoforest",
+      "label": {
+        "en": "Ecoforest",
+        "fr": "Ecoforest",
+        "de": "Ecoforest",
+        "es": "Ecoforest"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Room and flue gas temperatures, setpoint, state and alarm of the stove, with buttons.",
+        "fr": "Températures ambiante et des fumées, consigne, état et alarme du poêle, avec boutons.",
+        "de": "Raum- und Abgastemperatur, Sollwert, Zustand und Alarm des Ofens, mit Tasten.",
+        "es": "Temperaturas ambiente y de humos, consigna, estado y alarma de la estufa, con botones."
+      },
+      "icon": "thermometer",
+      "action_timeout_seconds": 30,
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Stove",
+            "fr": "Poêle",
+            "de": "Ofen",
+            "es": "Estufa"
+          },
+          "required": true
+        },
+        {
+          "key": "hide",
+          "type": "multi_select",
+          "label": {
+            "en": "Hide",
+            "fr": "Masquer",
+            "de": "Ausblenden",
+            "es": "Ocultar"
+          },
+          "description": {
+            "en": "Blocks to leave out of the widget. The buttons only show when commands are allowed.",
+            "fr": "Blocs à retirer du widget. Les boutons n'apparaissent que si les commandes sont autorisées.",
+            "de": "Blöcke, die im Widget fehlen sollen. Die Tasten erscheinen nur, wenn Befehle erlaubt sind.",
+            "es": "Bloques que se quitan del widget. Los botones solo aparecen si se permiten las órdenes."
+          },
+          "options": [
+            {
+              "value": "status",
+              "label": {
+                "en": "State and alarm",
+                "fr": "État et alarme",
+                "de": "Zustand und Alarm",
+                "es": "Estado y alarma"
+              }
+            },
+            {
+              "value": "on_off_buttons",
+              "label": {
+                "en": "On and off buttons",
+                "fr": "Boutons marche/arrêt",
+                "de": "Ein/Aus-Tasten",
+                "es": "Botones de encendido"
+              }
+            },
+            {
+              "value": "setpoint_button",
+              "label": {
+                "en": "Setpoint button",
+                "fr": "Bouton de consigne",
+                "de": "Sollwert-Taste",
+                "es": "Botón de consigna"
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
