@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-10
+
 ### Added
 
 - Ecoforest pellet stoves and inserts over the local Wi-Fi module (HTTPS,
@@ -25,3 +27,6 @@ the notes of the version's GitHub Release.
 - Dashboard widget: temperatures, setpoint, state, mode, alarm, with on/off and
   setpoint buttons.
 - "Test the connection" action; texts in English, French, German and Spanish.
+
+[Unreleased]: https://github.com/guim31/gladys-ecoforest/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-ecoforest/releases/tag/v1.0.0
