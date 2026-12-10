@@ -33,7 +33,7 @@ import {
   alarmLabel,
   pick,
 } from './i18n.js';
-import { WIDGET_KEY } from './hub.js';
+import { LONG_COMMAND_BUDGET_MS, WIDGET_KEY } from './hub.js';
 
 export { WIDGET_KEY };
 
@@ -130,9 +130,14 @@ export function buildContent({ stove, deviceExternalId, language, controls, hidd
   });
   if (!hidden.has('on_off_buttons')) {
     components.push(
-      button(text.turnOn, r.on ? 'check-circle' : 'power', { key: WIDGET_ACTION.TURN_ON }),
+      // Confirmed before sending: one stray tap must not light or stop a stove.
+      button(text.turnOn, r.on ? 'check-circle' : 'power', {
+        key: WIDGET_ACTION.TURN_ON,
+        confirm: true,
+      }),
       button(text.turnOff, r.on === false ? 'check-circle' : 'power', {
         key: WIDGET_ACTION.TURN_OFF,
+        confirm: true,
       }),
     );
   }
@@ -206,20 +211,20 @@ export function createWidget(hub) {
       const device = settings.device;
       switch (actionKey) {
         case WIDGET_ACTION.TURN_ON:
-          return hub.turn(device, true);
+          return hub.turn(device, true, LONG_COMMAND_BUDGET_MS);
         case WIDGET_ACTION.TURN_OFF:
-          return hub.turn(device, false);
+          return hub.turn(device, false, LONG_COMMAND_BUDGET_MS);
         case WIDGET_ACTION.SET_POWER:
           // A core older than 5.2.0 drops the form and sends no values.
           if (values?.level === undefined) {
             throw new ActionFailure(MESSAGES.noValueReceived);
           }
-          return hub.setPower(device, values.level);
+          return hub.setPower(device, values.level, LONG_COMMAND_BUDGET_MS);
         case WIDGET_ACTION.SET_TEMPERATURE:
           if (values?.celsius === undefined) {
             throw new ActionFailure(MESSAGES.noValueReceived);
           }
-          return hub.setTemperature(device, values.celsius);
+          return hub.setTemperature(device, values.celsius, LONG_COMMAND_BUDGET_MS);
         default:
           throw new ActionFailure(MESSAGES.unknownCommand);
       }

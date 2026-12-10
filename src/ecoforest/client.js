@@ -28,6 +28,7 @@ export const ERROR_KINDS = {
   HTTP: 'http',
   NOT_ECOFOREST: 'not_ecoforest',
   REJECTED: 'rejected',
+  BUSY: 'busy',
 };
 
 export class EcoforestError extends Error {
@@ -98,10 +99,11 @@ export function baseUrlOf(raw) {
 
 /**
  * @param {object} [options]
- * @param {number} [options.timeoutMs] whole request; pyecoforest waits up to 60 s
+ * @param {number} [options.timeoutMs] whole read request; pyecoforest waits up to 60 s
+ * @param {number} [options.commandTimeoutMs] default deadline of a command request
  * @param {object} [options.tls] extra TLS options (tests: a CA)
  */
-export function createClient({ timeoutMs = 15000, tls = {} } = {}) {
+export function createClient({ timeoutMs = 30000, commandTimeoutMs = 10000, tls = {} } = {}) {
   /**
    * One POST to the CGI.
    * @param {{ url: URL, username: string, password: string }} target
@@ -198,9 +200,58 @@ export function createClient({ timeoutMs = 15000, tls = {} } = {}) {
     });
   }
 
+  // The module's web server (thttpd) is single-threaded: one exchange at a
+  // time, whoever asks (refresh, onPoll, "Test the connection", commands).
+  let queue = Promise.resolve();
+
+  /**
+   * Run `fn` alone. `maxWaitMs` bounds the wait for the exchange in progress:
+   * past it, a BUSY error, and `fn` never runs (a command sent too late would
+   * be obeyed after Gladys showed it failed).
+   */
+  function exclusive(fn, maxWaitMs = Infinity) {
+    const previous = queue;
+    let release;
+    const mine = new Promise((resolve) => {
+      release = resolve;
+    });
+    queue = previous.then(() => mine);
+    let timer = null;
+    let gaveUp = false;
+    const waited = Number.isFinite(maxWaitMs)
+      ? Promise.race([
+          previous,
+          new Promise((resolve) => {
+            timer = setTimeout(() => {
+              gaveUp = true;
+              resolve();
+            }, maxWaitMs);
+            timer.unref?.();
+          }),
+        ])
+      : previous;
+    return waited.then(async () => {
+      clearTimeout(timer);
+      if (gaveUp) {
+        // Keep the queue order: release once the exchange in progress ends.
+        previous.then(release);
+        throw new EcoforestError(ERROR_KINDS.BUSY, 'the module is busy');
+      }
+      try {
+        return await fn();
+      } finally {
+        release();
+      }
+    });
+  }
+
   /** A command: refused when the module answers an error_*=<non zero>. */
-  async function command(target, form) {
-    const answer = await post(target, form);
+  async function command(target, form, limits = {}) {
+    // `limits.timeout` is read once the module is free: it may shrink with the wait.
+    const answer = await exclusive(
+      () => post(target, form, limits.timeout ?? commandTimeoutMs),
+      limits.maxWaitMs ?? Infinity,
+    );
     const refused = Object.entries(answer).filter(
       ([key, value]) => key.startsWith('error_') && value.trim() !== '0',
     );
@@ -217,39 +268,42 @@ export function createClient({ timeoutMs = 15000, tls = {} } = {}) {
   return {
     post,
 
-    /**
-     * The three reads of a stove (status, stats, alarms), one after the
-     * other: the module's web server is single-threaded.
-     */
-    async read(target) {
-      const status = await post(target, { idOperacion: OP.STATUS });
-      const stats = await post(target, { idOperacion: OP.STATS });
-      if (!('Ns' in stats) || !('estado' in status)) {
-        throw new EcoforestError(
-          ERROR_KINDS.NOT_ECOFOREST,
-          `${target.url.host}: not an Ecoforest answer`,
-        );
-      }
-      const alarms = await post(target, { idOperacion: OP.ALARMS });
-      return { status, stats, alarms };
+    /** The three reads of a stove (status, stats, alarms), one exchange at a time. */
+    read(target) {
+      return exclusive(async () => {
+        const status = await post(target, { idOperacion: OP.STATUS });
+        const stats = await post(target, { idOperacion: OP.STATS });
+        if (!('Ns' in stats) || !('estado' in status)) {
+          throw new EcoforestError(
+            ERROR_KINDS.NOT_ECOFOREST,
+            `${target.url.host}: not an Ecoforest answer`,
+          );
+        }
+        const alarms = await post(target, { idOperacion: OP.ALARMS });
+        return { status, stats, alarms };
+      });
     },
 
-    /** @param {boolean} on */
-    turn(target, on) {
-      return command(target, { idOperacion: OP.SET_STATE, on_off: on ? 1 : 0 });
+    /**
+     * @param {boolean} on
+     * @param {{ maxWaitMs?: number, timeout?: number }} [limits] of the command
+     */
+    turn(target, on, limits) {
+      return command(target, { idOperacion: OP.SET_STATE, on_off: on ? 1 : 0 }, limits);
     },
 
     /** @param {number} level 1 to 9 */
-    setPower(target, level) {
-      return command(target, { idOperacion: OP.SET_POWER, potencia: level });
+    setPower(target, level, limits) {
+      return command(target, { idOperacion: OP.SET_POWER, potencia: level }, limits);
     },
 
     /** @param {number} celsius sent with one decimal, as pyecoforest sends a float */
-    setTemperature(target, celsius) {
-      return command(target, {
-        idOperacion: OP.SET_TEMPERATURE,
-        temperatura: Number(celsius).toFixed(1),
-      });
+    setTemperature(target, celsius, limits) {
+      return command(
+        target,
+        { idOperacion: OP.SET_TEMPERATURE, temperatura: Number(celsius).toFixed(1) },
+        limits,
+      );
     },
   };
 }

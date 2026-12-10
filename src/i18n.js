@@ -307,6 +307,12 @@ export const MESSAGES = {
       de: `${where} ist kein Ecoforest-Ofen, oder seine Firmware wird nicht unterstützt.`,
       es: `${where} no es una estufa Ecoforest, o su firmware no es compatible.`,
     }),
+    busy: (where) => ({
+      en: `${where} is busy with another request: nothing was sent, try again in a few seconds.`,
+      fr: `${where} est occupé par une autre requête : rien n'a été envoyé, réessayez dans quelques secondes.`,
+      de: `${where} ist mit einer anderen Anfrage beschäftigt: Nichts wurde gesendet, versuche es in ein paar Sekunden erneut.`,
+      es: `${where} está ocupada con otra petición: no se ha enviado nada, inténtelo de nuevo en unos segundos.`,
+    }),
     rejected: (where) => ({
       en: `${where} refused the command.`,
       fr: `${where} a refusé la commande.`,
@@ -314,6 +320,12 @@ export const MESSAGES = {
       es: `${where} ha rechazado la orden.`,
     }),
   },
+  commandUnconfirmed: (where) => ({
+    en: `${where} did not confirm the command in time: it may still apply it. Check its state before trying again.`,
+    fr: `${where} n'a pas confirmé la commande à temps : il peut encore l'appliquer. Vérifiez son état avant de réessayer.`,
+    de: `${where} hat den Befehl nicht rechtzeitig bestätigt: Er kann ihn noch ausführen. Prüfe den Zustand, bevor du es erneut versuchst.`,
+    es: `${where} no ha confirmado la orden a tiempo: aún puede aplicarla. Compruebe su estado antes de volver a intentarlo.`,
+  }),
   testOk: (name, model, serial) => ({
     en: `${name} answers: ${model}, serial number ${serial}.`,
     fr: `${name} répond : ${model}, numéro de série ${serial}.`,

@@ -53,6 +53,9 @@ export const SCENE_TRIGGER_KEYS = Object.values(SCENE_TRIGGER);
 /** Widget key (manifest `widgets`): forever once published. */
 export const WIDGET_KEY = 'ecoforest';
 
+/** Time budget of a command from a widget button or a scene action (they wait 30 s). */
+export const LONG_COMMAND_BUDGET_MS = 12000;
+
 /** Commands of the scene action `stove_command` (option values, forever). */
 export const STOVE_COMMANDS = ['turn_on', 'turn_off'];
 
@@ -101,7 +104,12 @@ export class EcoforestHub {
 
   // --- Configuration --------------------------------------------------------
 
-  async start(config) {
+  /**
+   * @param {object} config normalized configuration
+   * @param {() => void} [onConfigured] called once the configuration is in
+   *   place, before the first read (the handlers wait for this, not for the read)
+   */
+  async start(config, onConfigured = () => {}) {
     this.config = config;
     this.stopped = false;
     this.stove = null;
@@ -110,6 +118,7 @@ export class EcoforestHub {
     this.missed = 0;
     this.lastConnectionStatus = null;
     this.rememberCreatedDevice();
+    onConfigured();
     if (!isConfigured(config)) {
       logger.info('Not configured yet: waiting for the address and credentials of the stove');
       this.schedule();
@@ -418,6 +427,11 @@ export class EcoforestHub {
   async deviceCreated(device) {
     if (this.config && isConfigured(this.config) && this.stoveOf(device.external_id)) {
       await this.poll({ force: true });
+      if (this.missed > 0) {
+        // The read failed (even a tolerated first miss): the new device still
+        // gets "offline" rather than no value at all.
+        await this.markOffline();
+      }
     }
     this.gladys.requestWidgetRefresh(WIDGET_KEY);
   }
@@ -437,27 +451,42 @@ export class EcoforestHub {
     return stove;
   }
 
-  /** Send, then read back so Gladys shows what the stove did. */
-  async send(stove, run, what) {
+  /**
+   * Send, then read back so Gladys shows what the stove did, all within
+   * `budgetMs` (the core waits 5 s for a device command, 30 s for a widget
+   * button or a scene action). A third of it at most is spent waiting for the
+   * exchange in progress: past it the command is not sent at all ("busy"),
+   * rather than obeyed after Gladys showed a failure.
+   */
+  async send(stove, run, what, budgetMs = this.commandBudgetMs) {
     const started = performance.now();
-    // The module's web server is single-threaded: let a read finish first.
-    await this.inFlight?.catch(() => {});
+    const name = displayName(this.gladys, stove);
+    const elapsed = () => performance.now() - started;
     try {
-      await run(targetOf(this.config));
+      await run(targetOf(this.config), {
+        maxWaitMs: budgetMs / 3,
+        // What is left once the module is free, minus a margin for the ack.
+        get timeout() {
+          return Math.max(500, budgetMs - elapsed() - 300);
+        },
+      });
     } catch (err) {
       if (err instanceof EcoforestError) {
-        logger.warn(`${displayName(this.gladys, stove)}: ${what} failed (${err.message})`);
-        throw new ActionFailure(failureMessage(err, displayName(this.gladys, stove)));
+        logger.warn(`${name}: ${what} failed (${err.message})`);
+        if (err.kind === 'unreachable' && /\(timeout\)$/.test(err.message)) {
+          // Sent, but not confirmed: the stove may still obey.
+          throw new ActionFailure(MESSAGES.commandUnconfirmed(name));
+        }
+        throw new ActionFailure(failureMessage(err, name));
       }
       throw err;
     }
-    logger.info(`${displayName(this.gladys, stove)}: ${what}`);
-    // Read back within the 5 s the core waits for a device command; past it
-    // the read goes on alone.
+    logger.info(`${name}: ${what}`);
+    // Read back within the budget; past it the read goes on alone.
     const readBack = this.poll({ force: true }).catch((err) =>
       logger.warn(`Read after the command failed (${err.message})`),
     );
-    const left = Math.max(0, this.commandBudgetMs - (performance.now() - started));
+    const left = Math.max(0, budgetMs - elapsed() - 300);
     await Promise.race([readBack, new Promise((resolve) => this.delay(left, resolve))]);
   }
 
@@ -467,12 +496,18 @@ export class EcoforestHub {
     timer.unref?.();
   }
 
-  async turn(deviceExternalId, on) {
+  /**
+   * @param {string} deviceExternalId
+   * @param {boolean} on
+   * @param {number} [budgetMs] time the caller waits (see send)
+   */
+  async turn(deviceExternalId, on, budgetMs) {
     const stove = this.commandTarget(deviceExternalId);
     await this.send(
       stove,
-      (target) => this.client.turn(target, on),
+      (target, limits) => this.client.turn(target, on, limits),
       on ? 'turned on' : 'turned off',
+      budgetMs,
     );
     return on ? MESSAGES.turnedOn : MESSAGES.turnedOff;
   }
@@ -507,24 +542,26 @@ export class EcoforestHub {
     return Math.round(celsius * 2) / 2;
   }
 
-  async setPower(deviceExternalId, value) {
+  async setPower(deviceExternalId, value, budgetMs) {
     const stove = this.commandTarget(deviceExternalId);
     const level = EcoforestHub.powerLevel(value);
     await this.send(
       stove,
-      (target) => this.client.setPower(target, level),
+      (target, limits) => this.client.setPower(target, level, limits),
       `power level set to ${level}`,
+      budgetMs,
     );
     return MESSAGES.powerSet(level);
   }
 
-  async setTemperature(deviceExternalId, value) {
+  async setTemperature(deviceExternalId, value, budgetMs) {
     const stove = this.commandTarget(deviceExternalId);
     const celsius = EcoforestHub.temperature(value);
     await this.send(
       stove,
-      (target) => this.client.setTemperature(target, celsius),
+      (target, limits) => this.client.setTemperature(target, celsius, limits),
       `target temperature set to ${celsius} °C`,
+      budgetMs,
     );
     return MESSAGES.temperatureSet(celsius);
   }

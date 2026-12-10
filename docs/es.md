@@ -48,14 +48,17 @@ motivo por el que no responde. La estufa aparece luego en la pestaña **Descubri
 
 Mientras **Permitir órdenes** esté desactivado, Gladys solo lee la estufa: encendido/apagado,
 nivel de potencia y temperatura de consigna rechazan todo cambio, en rojo. Una vez activado, se
-ajustan desde el dispositivo, el widget y las escenas.
+ajustan desde el dispositivo, el widget y las escenas. Las órdenes genéricas de interruptores del núcleo («encender/apagar los
+interruptores» en una escena o en el chat) llegan entonces también a la estufa. El widget pide
+confirmación antes de encender o apagar. Una orden no se envía si el módulo sigue ocupado con otra
+petición: vuelva a intentarlo unos segundos después.
 
 Una estufa de pellets no es una lámpara: encenderla requiere un quemador limpio y pellets en el
 depósito, y quizá no haya nadie en casa para vigilarla. Permita las órdenes solo si acepta que
 una escena, o un toque por error, encienda o apague la estufa.
 
 El nivel de potencia va de 1 a 9 y la temperatura de consigna de 5 a 35 °C (redondeada al medio
-grado). La estufa solo sigue la consigna de su modo actual, elegido en la estufa o en la app
+grado; solo grados enteros desde el formulario del widget). La estufa solo sigue la consigna de su modo actual, elegido en la estufa o en la app
 Ecoforest.
 
 ## Escenas
@@ -72,8 +75,8 @@ Disparadores:
 Ninguno se activa al iniciar la integración, ni cuando la estufa vuelve tras estar inaccesible:
 una estufa ya en alarma al inicio no envía ningún evento.
 
-Acción **Orden de la estufa Ecoforest** (requiere «Permitir órdenes»): encender o apagar,
-ajustando antes el nivel de potencia si lo desea. Falla en rojo si la estufa rechaza la orden o no
+Acción **Orden de la estufa Ecoforest** (requiere «Permitir órdenes»): encender, ajustando
+antes el nivel de potencia si lo desea, o apagar (el nivel se ignora entonces). Falla en rojo si la estufa rechaza la orden o no
 responde.
 
 ## Panel
@@ -104,8 +107,8 @@ encendido o el botón de consigna.
 - **Acceso rechazado**: el usuario es el número de serie y la contraseña los 8 primeros caracteres
   de la contraseña Wi-Fi, ambos en la etiqueta del módulo.
 - **No es una estufa Ecoforest**: otro dispositivo responde en esta dirección.
-- **Inaccesible** en el estado: la estufa no ha respondido dos veces seguidas; se conservan sus
-  últimos valores.
+- **Inaccesible** en el estado: la estufa no responde (una estufa que respondía tiene antes una
+  segunda oportunidad); se conservan sus últimos valores.
 - Registros: ajuste `LOG_LEVEL=debug` para ver cada lectura.
 
 ## Créditos

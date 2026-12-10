@@ -50,6 +50,8 @@ test('power mode: tiles, status, on/off and a power level form, within budget', 
     [WIDGET_ACTION.TURN_ON, WIDGET_ACTION.TURN_OFF, WIDGET_ACTION.SET_POWER],
   );
   assert.equal(buttons[1].icon, 'check-circle', 'off: marked by the icon');
+  assert.equal(buttons[0].action.confirm, true, 'lighting the stove asks first');
+  assert.equal(buttons[1].action.confirm, true);
   assert.ok(buttons.every((b) => b.style === 'secondary'));
   assert.deepEqual(buttons[2].action.fields[0].label.de, 'Leistungsstufe (1 bis 9)');
 });

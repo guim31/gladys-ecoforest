@@ -280,14 +280,22 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
   `minVersion: 'TLSv1'`, `ciphers: 'DEFAULT:@SECLEVEL=0'`. Port 8000 par défaut (dépôt
   Ecoforest-Api) ; un port explicite, même `:443`, est gardé (l'objet `URL` efface le port par défaut :
   le détecter dans le texte saisi).
-- Le serveur du module (thttpd) est mono-tâche : lectures en série, une commande attend la fin de
-  la lecture en cours.
+- Le serveur du module (thttpd) est mono-tâche : **un seul échange à la fois**, sérialisé dans le
+  client (`exclusive`). Une commande n'attend le module qu'un tiers de son budget (5 s pour
+  `onSetValue`, 12 s pour widget et scène) : au-delà, elle n'est **pas envoyée** (« occupé »),
+  plutôt qu'exécutée après un échec affiché. Une commande envoyée sans réponse à temps dit
+  « peut encore s'appliquer ». `request.setTimeout()` de Node ne compte qu'après la connexion :
+  délai global par minuteur (un hôte qui ignore le SYN bloquait la requête, vu en Docker).
+- Les gestionnaires n'attendent que la mise en place de la configuration, pas la première lecture
+  (un poêle injoignable au démarrage dépasserait les délais du cœur).
 - Codes d'état et de mode inconnus : `unknown`, jamais d'exception (pyecoforest en lève).
 - **Choix de catégories** : marche/arrêt en `switch/binary` (pas `light`, qu'un « allume les
-  lumières » toucherait), niveau 1-9 en `switch/dimmer`, consigne en `thermostat/target-temperature`.
+  lumières » toucherait ; mais les actions de scène `switch.turn-on/off/toggle` et les intentions
+  `intent.switch.*` du cœur l'atteignent, d'où le garde-fou `allow_control` et la doc), niveau 1-9 en `switch/dimmer`, consigne en `thermostat/target-temperature`.
   Commandes gardées par `allow_control` (désactivé par défaut), conformément à la note
   « Chauffe ».
 - Déclencheurs : `alarm_raised` (filtre `alarm` : sorte d'alarme) et `state_changed` (filtre
-  `state`), jamais au démarrage ni au retour d'une coupure. Widget : 7 composants.
+  `state`), jamais au démarrage ni au retour d'une coupure. Widget : 7 composants, `confirm: true` sur Allumer/Éteindre. L'action de scène ignore le
+  niveau de puissance pour une extinction (une scène « alarme → éteindre » ne doit pas échouer).
 - Tests : faux module HTTP(S) (`test/helpers/fakeEcoforest.js`) ; le certificat HTTPS est généré
   par `openssl` pendant le test (aucune clé privée dans le dépôt), le test est sauté sans openssl.

@@ -27,9 +27,9 @@ export function registerHandlers(gladys, options = {}) {
   const hub = new EcoforestHub({ gladys, ...options });
   const widget = createWidget(hub);
 
-  // Resolved once the hub has started; the handlers wait for it, so a command
-  // arriving during the first read is not lost. Each start owns its promise: a
-  // configuration update during the first start waits for its own start.
+  // Resolved once the configuration of the latest start is in place (not
+  // after the first read: a stove that does not answer would hold every
+  // handler past the core's timeouts). Each start owns its promise.
   let ready = Promise.resolve();
   const whenReady =
     (fn) =>
@@ -38,20 +38,25 @@ export function registerHandlers(gladys, options = {}) {
       return fn(...args);
     };
 
-  async function run(rawConfig) {
+  async function run(rawConfig, configured) {
     try {
-      await hub.start(normalizeConfig(await rawConfig));
+      await hub.start(normalizeConfig(await rawConfig), configured);
     } catch (err) {
       logger.error(`Initialization failed: ${err.message}`);
       await gladys.setConnectionStatus(false, MESSAGES.initFailed).catch(() => {});
+    } finally {
+      configured();
     }
   }
 
   // Starts run one after the other, the latest configuration last.
   let chain = Promise.resolve();
   function start(rawConfig) {
-    chain = chain.then(() => run(rawConfig));
-    ready = chain;
+    let configured;
+    ready = new Promise((resolve) => {
+      configured = resolve;
+    });
+    chain = chain.then(() => run(rawConfig, configured));
     return chain;
   }
 

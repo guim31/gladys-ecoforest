@@ -263,7 +263,7 @@ test('out of range values and refused commands fail in red', async (t) => {
   assert.equal(lastState(world, FEATURE.POWER_LEVEL), 3);
 });
 
-test('scene action stove_command: power level then on, green; red when refused', async (t) => {
+test('scene action stove_command: power level then on, off whatever the level', async (t) => {
   const world = await createWorld({ config: ALLOW });
   t.after(() => world.stop());
   const ok = await world.fake.sceneAction('stove_command', {
@@ -279,11 +279,20 @@ test('scene action stove_command: power level then on, green; red when refused',
 
   const bad = await world.fake.sceneAction('stove_command', {
     stove: world.deviceId,
-    command: 'turn_off',
+    command: 'turn_on',
     power_level: 0,
   });
   assert.equal(bad.success, false);
   assert.match(bad.error.fr, /niveau de puissance/);
+
+  // A turn-off never depends on the power level (an "alarm → off" scene).
+  const off = await world.fake.sceneAction('stove_command', {
+    stove: world.deviceId,
+    command: 'turn_off',
+    power_level: 0,
+  });
+  assert.equal(off.success, true);
+  assert.equal(lastState(world, FEATURE.STOVE), 0);
 
   await world.stove.powerOff();
   await world.hub.cycle({ force: true });
@@ -393,5 +402,61 @@ test('a module that does not answer in time is unreachable, within the deadline'
   await world.hub.cycle({ force: true });
   assert.ok(performance.now() - started < 2900, 'two reads with a 1 s deadline each');
   assert.equal(lastState(world, FEATURE.ONLINE), 0);
+  world.stove.delayMs = 0;
+});
+
+test('one exchange with the module at a time: refresh, test, commands never overlap', async (t) => {
+  const world = await createWorld({ config: ALLOW });
+  t.after(() => world.stop());
+  const device = world.fake.discoveredDevices[0];
+  // Count the requests the fake module serves at the same time.
+  world.stove.delayMs = 30;
+  let serving = 0;
+  let maxServing = 0;
+  const handle = world.stove.handle;
+  world.stove.handle = (...args) => {
+    serving += 1;
+    maxServing = Math.max(maxServing, serving);
+    setTimeout(() => {
+      serving -= 1;
+    }, 25);
+    return handle(...args);
+  };
+  const results = await Promise.all([
+    world.fake.setValue(device, featureOf(device, FEATURE.POWER_LEVEL), 6),
+    world.hub.cycle({ force: true }),
+    world.fake.action('test_connection'),
+    world.fake.widgetAction('ecoforest', 'turn_on', {}, { settings: { device: world.deviceId } }),
+  ]);
+  assert.equal(results[0].success, true);
+  assert.equal(results[2].success, true);
+  assert.equal(results[3].success, true);
+  assert.equal(maxServing, 1, 'the module served one request at a time');
+  world.stove.delayMs = 0;
+});
+
+test('a command that cannot get the module in time is not sent ("busy"), in red', async (t) => {
+  const world = await createWorld({ config: ALLOW });
+  t.after(() => world.stop());
+  const device = world.fake.discoveredDevices[0];
+  world.stove.delayMs = 700; // a read is three exchanges: 2.1 s
+  const reading = world.hub.cycle({ force: true });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const ack = await world.fake.setValue(device, featureOf(device, FEATURE.STOVE), 1);
+  assert.equal(ack.success, false);
+  assert.match(ack.error.fr, /occupé/);
+  await reading;
+  assert.equal(world.stove.requests.filter((r) => r.idOperacion === '1013').length, 0);
+  world.stove.delayMs = 0;
+});
+
+test('a command the module does not confirm in time says it may still apply', async (t) => {
+  const world = await createWorld({ config: ALLOW });
+  t.after(() => world.stop());
+  const device = world.fake.discoveredDevices[0];
+  world.stove.delayMs = 1500;
+  const ack = await world.fake.setValue(device, featureOf(device, FEATURE.STOVE), 1);
+  assert.equal(ack.success, false);
+  assert.match(ack.error.en, /did not confirm the command in time/);
   world.stove.delayMs = 0;
 });

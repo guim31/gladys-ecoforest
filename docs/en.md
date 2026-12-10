@@ -48,14 +48,16 @@ or why it does not answer. The stove then appears in the **Discover** tab: add i
 
 While **Allow commands** is off, Gladys only reads the stove: on/off, power level and target
 temperature refuse every change, in red. Once it is on, they can be set from the device, the
-widget and scenes.
+widget and scenes. The core's generic switch paths ("turn the switches on/off" in a scene or in
+the chat) then reach the stove too. The widget asks for confirmation before turning on or off.
+A command is not sent when the module stays busy with another request: retry a few seconds later.
 
 A pellet stove is not a light: lighting it needs a clean burner and pellets in the tank, and
 nobody may be home to watch it. Allow the commands only if you accept that a scene, or a wrong
 tap, lights or stops the stove.
 
 The power level goes from 1 to 9, the target temperature from 5 to 35 °C (rounded to the half
-degree). The stove only follows the setpoint of its current mode, chosen on the stove or in the
+degree; whole degrees only from the widget form). The stove only follows the setpoint of its current mode, chosen on the stove or in the
 Ecoforest app.
 
 ## Scenes
@@ -71,8 +73,8 @@ Triggers:
 Neither fires when the integration starts, nor when the stove comes back after being
 unreachable: a stove already in alarm at startup sends no event.
 
-Action **Ecoforest stove command** (needs "Allow commands"): turn on or off, optionally setting the
-power level first. It fails in red if the stove refuses or does not answer.
+Action **Ecoforest stove command** (needs "Allow commands"): turn on, optionally setting the power
+level first, or turn off (the level is then ignored). It fails in red if the stove refuses or does not answer.
 
 ## Dashboard
 
@@ -102,7 +104,8 @@ button.
 - **Login refused**: the username is the serial number, the password the first 8 characters of
   the Wi-Fi password, both on the label of the module.
 - **Not an Ecoforest stove**: another device answers at this address.
-- **Unreachable** in the state: the stove did not answer twice in a row; its last values stay.
+- **Unreachable** in the state: the stove does not answer (a stove that was answering is
+  given a second chance first); its last values stay.
 - Logs: set `LOG_LEVEL=debug` to see every read.
 
 ## Credits

@@ -47,14 +47,17 @@ den Grund, warum er nicht antwortet. Der Ofen erscheint danach im Tab **Entdecke
 
 Solange **Befehle erlauben** aus ist, liest Gladys den Ofen nur: Ein/Aus, Leistungsstufe und
 Solltemperatur lehnen jede Änderung ab, in Rot. Ist es an, lassen sie sich über das Gerät, das
-Widget und Szenen einstellen.
+Widget und Szenen einstellen. Auch die allgemeinen Schalterbefehle des Kerns („Schalter ein/aus“ in
+einer Szene oder im Chat) erreichen dann den Ofen. Das Widget fragt vor dem Ein- oder Ausschalten
+nach. Ein Befehl wird nicht gesendet, wenn das Modul mit einer anderen Anfrage beschäftigt bleibt:
+Versuche es ein paar Sekunden später erneut.
 
 Ein Pelletofen ist keine Lampe: Zum Zünden braucht er einen sauberen Brenner und Pellets im Tank,
 und vielleicht ist niemand zu Hause, der ihn beaufsichtigt. Erlaube die Befehle nur, wenn du
 akzeptierst, dass eine Szene oder ein falscher Tipp den Ofen zündet oder stoppt.
 
 Die Leistungsstufe geht von 1 bis 9, die Solltemperatur von 5 bis 35 °C (auf ein halbes Grad
-gerundet). Der Ofen folgt nur dem Sollwert seiner aktuellen Betriebsart, gewählt am Ofen oder in
+gerundet; im Widget-Formular nur ganze Grad). Der Ofen folgt nur dem Sollwert seiner aktuellen Betriebsart, gewählt am Ofen oder in
 der Ecoforest-App.
 
 ## Szenen
@@ -71,8 +74,8 @@ Auslöser:
 Keiner löst beim Start der Integration aus, noch wenn der Ofen nach einer Unterbrechung wieder
 antwortet: Ein Ofen, der beim Start schon im Alarm ist, sendet kein Ereignis.
 
-Aktion **Ecoforest-Ofenbefehl** (braucht „Befehle erlauben“): ein- oder ausschalten, auf Wunsch
-zuerst mit Leistungsstufe. Die Aktion schlägt in Rot fehl, wenn der Ofen ablehnt oder nicht antwortet.
+Aktion **Ecoforest-Ofenbefehl** (braucht „Befehle erlauben“): einschalten, auf Wunsch zuerst mit
+Leistungsstufe, oder ausschalten (die Stufe wird dann ignoriert). Die Aktion schlägt in Rot fehl, wenn der Ofen ablehnt oder nicht antwortet.
 
 ## Dashboard
 
@@ -102,8 +105,8 @@ Ein/Aus-Tasten oder die Sollwert-Taste.
 - **Anmeldung abgelehnt**: Der Benutzername ist die Seriennummer, das Passwort die ersten 8 Zeichen
   des WLAN-Passworts, beides auf dem Etikett des Moduls.
 - **Kein Ecoforest-Ofen**: Unter dieser Adresse antwortet ein anderes Gerät.
-- **Nicht erreichbar** im Zustand: Der Ofen hat zweimal hintereinander nicht geantwortet; seine
-  letzten Werte bleiben.
+- **Nicht erreichbar** im Zustand: Der Ofen antwortet nicht (ein Ofen, der antwortete, bekommt erst
+  eine zweite Chance); seine letzten Werte bleiben.
 - Protokolle: Setze `LOG_LEVEL=debug`, um jede Abfrage zu sehen.
 
 ## Danksagung

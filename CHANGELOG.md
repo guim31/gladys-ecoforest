@@ -20,8 +20,8 @@ the notes of the version's GitHub Release.
   alarm in words; air depression, working hours, ignitions, online.
 - Scene triggers "alarm" (filter by kind: out of pellets, air depression,
   board overheating, other) and "state changed" (filter by the new state).
-- Scene action "Ecoforest stove command": turn on or off, optionally setting
-  the power level first.
+- Scene action "Ecoforest stove command": turn on (optionally at a power
+  level) or off.
 - Dashboard widget: temperatures, setpoint, state, mode, alarm, with on/off and
   setpoint buttons.
 - "Test the connection" action; texts in English, French, German and Spanish.

@@ -49,13 +49,17 @@ du poêle, ou la raison pour laquelle il ne répond pas. Le poêle apparaît ens
 
 Tant que **Autoriser les commandes** est désactivé, Gladys ne fait que lire le poêle : marche/arrêt,
 niveau de puissance et température de consigne refusent tout changement, en rouge. Une fois
-activé, ils se règlent depuis l'appareil, le widget et les scènes.
+activé, ils se règlent depuis l'appareil, le widget et les scènes. Les commandes génériques d'interrupteurs du cœur (« allumer/éteindre les
+interrupteurs » dans une scène ou dans le chat) atteignent alors aussi le poêle. Le widget demande
+confirmation avant d'allumer ou d'éteindre. Une commande n'est pas envoyée si le module reste occupé
+par une autre requête : réessayez quelques secondes plus tard.
 
 Un poêle à granulés n'est pas une lampe : l'allumer demande un brûleur propre et des granulés dans
 le réservoir, et personne n'est peut-être là pour le surveiller. N'autorisez les commandes que si
 vous acceptez qu'une scène, ou un appui malheureux, allume ou éteigne le poêle.
 
-Le niveau de puissance va de 1 à 9, la température de consigne de 5 à 35 °C (arrondie au demi-degré).
+Le niveau de puissance va de 1 à 9, la température de consigne de 5 à 35 °C (arrondie au demi-degré ;
+degrés entiers seulement depuis le formulaire du widget).
 Le poêle ne suit que la consigne de son mode actuel, choisi sur le poêle ou dans l'appli Ecoforest.
 
 ## Scènes
@@ -72,8 +76,8 @@ Déclencheurs :
 Aucun ne se déclenche au démarrage de l'intégration, ni quand le poêle revient après avoir été
 injoignable : un poêle déjà en alarme au démarrage n'envoie pas d'événement.
 
-Action **Commande du poêle Ecoforest** (demande « Autoriser les commandes ») : allumer ou éteindre,
-en réglant d'abord le niveau de puissance si besoin. Elle échoue en rouge si le poêle refuse ou ne
+Action **Commande du poêle Ecoforest** (demande « Autoriser les commandes ») : allumer, en réglant
+d'abord le niveau de puissance si besoin, ou éteindre (le niveau est alors ignoré). Elle échoue en rouge si le poêle refuse ou ne
 répond pas.
 
 ## Tableau de bord
@@ -104,8 +108,8 @@ marche/arrêt ou le bouton de consigne.
 - **Identification refusée** : l'identifiant est le numéro de série, le mot de passe les 8 premiers
   caractères du mot de passe Wi-Fi, tous deux sur l'étiquette du module.
 - **Pas un poêle Ecoforest** : un autre appareil répond à cette adresse.
-- **Injoignable** dans l'état : le poêle n'a pas répondu deux fois de suite ; ses dernières valeurs
-  restent.
+- **Injoignable** dans l'état : le poêle ne répond pas (un poêle qui répondait a d'abord droit à une
+  seconde chance) ; ses dernières valeurs restent.
 - Journaux : réglez `LOG_LEVEL=debug` pour voir chaque lecture.
 
 ## Crédits

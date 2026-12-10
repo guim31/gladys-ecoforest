@@ -22,8 +22,7 @@ User documentation: [English](docs/en.md) · [Français](docs/fr.md) · [Deutsch
   working hours, number of ignitions, online.
 - Scene triggers: **alarm** (out of pellets, air depression, board overheating, other) and
   **state changed**, both filterable.
-- Scene action: **Ecoforest stove command**, turn on or off, optionally setting the power level
-  first; it fails in red when the stove refuses or does not answer.
+- Scene action: **Ecoforest stove command**, turn on (optionally at a power level) or off; it fails in red when the stove refuses or does not answer.
 - Dashboard widget: temperatures, setpoint of the current mode, state, mode and alarm, with on/off
   and setpoint buttons (each block can be hidden).
 - Texts in English, French, German and Spanish.

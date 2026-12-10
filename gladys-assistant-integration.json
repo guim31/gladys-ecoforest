@@ -489,10 +489,10 @@
         "es": "Orden de la estufa Ecoforest"
       },
       "description": {
-        "en": "Turn the stove on or off, optionally setting the power level first. Needs \"Allow commands\".",
-        "fr": "Allume ou éteint le poêle, en réglant d'abord le niveau de puissance si besoin. Demande « Autoriser les commandes ».",
-        "de": "Schaltet den Ofen ein oder aus, auf Wunsch zuerst mit Leistungsstufe. Braucht „Befehle erlauben“.",
-        "es": "Enciende o apaga la estufa, ajustando antes el nivel de potencia si lo desea. Requiere «Permitir órdenes»."
+        "en": "Turn the stove on, optionally at a power level, or off. Needs \"Allow commands\".",
+        "fr": "Allume le poêle, à un niveau de puissance si besoin, ou l'éteint. Demande « Autoriser les commandes ».",
+        "de": "Schaltet den Ofen ein, auf Wunsch mit Leistungsstufe, oder aus. Braucht „Befehle erlauben“.",
+        "es": "Enciende la estufa, con un nivel de potencia si lo desea, o la apaga. Requiere «Permitir órdenes»."
       },
       "timeout_seconds": 30,
       "fields": [
@@ -543,10 +543,10 @@
           "key": "power_level",
           "type": "number",
           "label": {
-            "en": "Power level (1 to 9, optional)",
-            "fr": "Niveau de puissance (1 à 9, facultatif)",
-            "de": "Leistungsstufe (1 bis 9, optional)",
-            "es": "Nivel de potencia (1 a 9, opcional)"
+            "en": "Power level when turning on (1 to 9, optional)",
+            "fr": "Niveau de puissance à l'allumage (1 à 9, facultatif)",
+            "de": "Leistungsstufe beim Einschalten (1 bis 9, optional)",
+            "es": "Nivel de potencia al encender (1 a 9, opcional)"
           },
           "min": 1,
           "max": 9
